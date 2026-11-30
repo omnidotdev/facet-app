@@ -100,6 +100,7 @@ yay -S facet-bin
 | `bun run wasm:build` | Recompile the Rust/WASM kernel |
 | `bun run opgraph:generate` | Regenerate the op-graph contract from its ODK schema |
 | `bun run tauri` | Tauri CLI (desktop and mobile builds) |
+| `bun run brand:sync` | Pull the logo, favicons, and app icons from the Omni product catalog into `public/brand/` (commit the output) |
 
 ## Op-graph contract
 

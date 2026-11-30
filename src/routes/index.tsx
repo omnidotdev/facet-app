@@ -176,7 +176,7 @@ function Landing() {
       <nav className={`fl-nav${scrolled ? "fl-nav--scrolled" : ""}`}>
         <div className="fl-nav-inner">
           <span className="fl-logo">
-            <img src="/mark.svg" alt="" className="mark" /> Facet
+            <img src="/brand/mark.svg" alt="" className="mark" /> Facet
             <span className="fl-pill">Early access</span>
           </span>
           <span className="fl-nav-spacer" />

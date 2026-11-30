@@ -1063,7 +1063,7 @@ export default function FacetStudio() {
         <span className="brand">
           <img
             className="brand-mark"
-            src="/mark.svg"
+            src="/brand/mark.svg"
             alt=""
             width={20}
             height={20}
