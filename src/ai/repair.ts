@@ -1,4 +1,8 @@
-import { GenerateError, generateModel } from "./generate";
+import {
+  GenerateError,
+  generateModel,
+  reportFailedGeneration,
+} from "./generate";
 
 import type { GenerateEdit, GenerateResult } from "./generate";
 
@@ -8,6 +12,10 @@ import type { GenerateEdit, GenerateResult } from "./generate";
  * to repair it, feeding back the failed code and its error. After the attempts
  * are spent it restores the user's prior working model rather than leaving
  * them with broken code.
+ *
+ * A managed generation whose last code still does not run is reported to the
+ * gateway, which refunds that answer (each repair already refunds the answer
+ * it repairs), so a part that never builds is not paid for
  */
 
 // Repair attempts after the initial generation. Matches the gateway's
@@ -35,6 +43,11 @@ export interface GenerateAndRunOptions {
   byokKey?: string;
   /** Injectable gateway client, defaulting to the real one (for tests). */
   generate?: typeof generateModel;
+  /**
+   * Injectable report of a managed generation whose last code never ran,
+   * defaulting to the real one (for tests). Never sent for BYOK
+   */
+  reportFailed?: typeof reportFailedGeneration;
   /**
    * A render-critic refine pass: the prior code plus the critic's suggestion.
    * Forwarded only to the initial generate call; once the refined code throws a
@@ -90,8 +103,10 @@ export type GenerateAndRunResult =
  * `maxAttempts` times. Returns success, or a generic, user-safe message on
  * failure (the user's prior code is kept either way).
  *
- * The managed path debits EVERY generate call (the initial one plus each
- * repair) from the user's pooled balance at the gateway. No credit figure is
+ * The managed path debits every generate call (the initial one plus each
+ * repair) from the user's pooled balance at the gateway, and refunds the
+ * answers whose code did not run: each repair refunds the one it repairs, and
+ * the last one is reported here when it still fails. No credit figure is
  * computed here: the caller reads what was spent from the balance change
  */
 export async function generateAndRun(
@@ -100,6 +115,7 @@ export async function generateAndRun(
   opts: GenerateAndRunOptions = {},
 ): Promise<GenerateAndRunResult> {
   const generate = opts.generate ?? generateModel;
+  const reportFailed = opts.reportFailed ?? reportFailedGeneration;
   const maxAttempts = opts.maxAttempts ?? MAX_REPAIR_ATTEMPTS;
   const restorePrior = opts.restorePriorOnFailure ?? true;
   const byok = opts.byokKey ? { byokKey: opts.byokKey } : {};
@@ -109,6 +125,14 @@ export async function generateAndRun(
 
   // Count the calls that went out, so a failure reports how many attempts ran
   let calls = 0;
+
+  // The newest gateway code that failed to run and was not yet sent back for
+  // a repair (which refunds it), so a failure can report it for a refund
+  let unrepaired: string | null = null;
+  const reportUnrepaired = async () => {
+    if (unrepaired === null || opts.byokKey) return;
+    await reportFailed(chainId, unrepaired);
+  };
 
   // The generation chain id: a caller-supplied one (a refine re-entry) until
   // the first result returns the gateway's, so every call in this loop (and the
@@ -130,10 +154,14 @@ export async function generateAndRun(
     touched = true;
     chainId = result.generationId ?? chainId;
     let outcome = await runner.loadCode(result.code);
+    if (!outcome.ok) unrepaired = result.code;
 
     let attempt = 0;
     while (!outcome.ok && attempt < maxAttempts) {
       attempt += 1;
+      // a repair request refunds the answer it repairs once it reaches the
+      // gateway, so only a request that never got there leaves it to report
+      const repairing = result.code;
       result = await generate(prompt, {
         ...byok,
         ...edit,
@@ -142,11 +170,16 @@ export async function generateAndRun(
         ...(chainId ? { generationId: chainId } : {}),
       });
       calls += 1;
+      if (unrepaired === repairing) unrepaired = null;
       chainId = result.generationId ?? chainId;
       outcome = await runner.loadCode(result.code);
+      if (!outcome.ok) unrepaired = result.code;
     }
 
     if (!outcome.ok) {
+      // the last answer never ran: report it for a refund before the caller
+      // reads the balance
+      await reportUnrepaired();
       // Keep the user's working model rather than leaving broken code behind,
       // unless the caller is generating into a fresh tab (where "prior" is an
       // empty doc and the last attempt is more useful to keep)
@@ -165,6 +198,9 @@ export async function generateAndRun(
       ...(chainId ? { generationId: chainId } : {}),
     };
   } catch (err) {
+    // A repair that never reached the gateway leaves the answer it was for
+    // unrefunded, so report it (a no-op when nothing failed to run)
+    await reportUnrepaired();
     // A thrown gateway error carries a generic, user-safe message; anything
     // else is internal and must never reach the user
     if (touched && restorePrior) {

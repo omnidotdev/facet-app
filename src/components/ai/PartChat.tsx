@@ -13,6 +13,8 @@ export interface ChatMessage {
   status?: "pending" | "done" | "undone" | "failed";
   /** A quiet note under a reply, such as the credits it spent */
   note?: string;
+  /** A failed reply's request, offered as Try again */
+  retryText?: string;
 }
 
 interface PartChatProps {
@@ -23,12 +25,17 @@ interface PartChatProps {
   onSend: (text: string) => void;
   /** Undo the change a reply made, putting the part back as it was before */
   onUndo: (id: string) => void;
+  /** Ask a failed reply's request again */
+  onRetry?: (id: string) => void;
   /** Clear the conversation (the part itself stays as it is) */
   onClear: () => void;
 }
 
 /** The pending reply's status, shown with a spinner */
 const PENDING_LABEL = "Changing the part";
+
+/** Offered under a failed reply to ask the same change again */
+const RETRY_LABEL = "Try again";
 
 /**
  * A chat docked under the 3D view for changing the open part in plain words
@@ -41,6 +48,7 @@ const PartChat = ({
   busy,
   onSend,
   onUndo,
+  onRetry,
   onClear,
 }: PartChatProps) => {
   const [text, setText] = useState("");
@@ -114,9 +122,21 @@ const PartChat = ({
                   m.text
                 )}
               </span>
-              {m.note || m.id === undoable ? (
+              {m.note ||
+              m.id === undoable ||
+              (onRetry && m.status === "failed" && m.retryText) ? (
                 <span className="part-chat-meta">
                   {m.note ? <span>{m.note}</span> : null}
+                  {onRetry && m.status === "failed" && m.retryText ? (
+                    <button
+                      type="button"
+                      className="part-chat-undo"
+                      onClick={() => onRetry(m.id)}
+                      disabled={busy}
+                    >
+                      {RETRY_LABEL}
+                    </button>
+                  ) : null}
                   {m.id === undoable ? (
                     <button
                       type="button"

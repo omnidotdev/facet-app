@@ -15,6 +15,7 @@ const render = (messages: ChatMessage[], busy = false) =>
       busy={busy}
       onSend={noop}
       onUndo={noop}
+      onRetry={noop}
       onClear={noop}
     />,
   );
@@ -72,5 +73,26 @@ describe("PartChat", () => {
       },
     ]);
     expect(html).toContain("3 credits spent.");
+  });
+
+  test("offers Try again on a failed reply that can be asked again", () => {
+    const html = render([
+      { id: "1", role: "user", text: "make it taller" },
+      {
+        id: "2",
+        role: "assistant",
+        text: "Could not make that change. Try rephrasing your request.",
+        status: "failed",
+        retryText: "make it taller",
+      },
+      { id: "3", role: "user", text: "make it red" },
+      {
+        id: "4",
+        role: "assistant",
+        text: "You switched tabs, so the change was not made.",
+        status: "failed",
+      },
+    ]);
+    expect(html.match(/>Try again</g)?.length ?? 0).toBe(1);
   });
 });

@@ -182,3 +182,31 @@ export async function generateModel(
     getAccessToken: opts.getAccessToken ?? defaultGetAccessToken,
   });
 }
+
+/**
+ * Tell the gateway that the last code a managed generation returned still
+ * does not run after every repair, so the credits it charged for that answer
+ * are refunded (within the workspace's daily refund limit). Best-effort:
+ * resolves true when the report was received, false on any failure, never
+ * throws. Does nothing without a generation id
+ * @param generationId - The generation chain the code came from
+ * @param code - The code exactly as the gateway returned it
+ * @param opts - The managed-path token getter (injectable for tests)
+ */
+export async function reportFailedGeneration(
+  generationId: string | undefined,
+  code: string,
+  opts: Pick<GenerateOptions, "getAccessToken"> = {},
+): Promise<boolean> {
+  if (!generationId || code.trim().length === 0) return false;
+  try {
+    await postToGateway(
+      "generate/failed",
+      { generationId, code },
+      { getAccessToken: opts.getAccessToken ?? defaultGetAccessToken },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
