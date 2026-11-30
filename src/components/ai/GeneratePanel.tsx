@@ -99,6 +99,11 @@ const REFRESH_ON_FOCUS_MS = 10_000;
 interface PanelNotice {
   message: string;
   action: GenerateErrorAction | null;
+  /**
+   * The prompt to generate again when the failure was not a billing or
+   * sign-in refusal, offered as Try again
+   */
+  retryPrompt?: string;
 }
 
 /** A toast outside the dialog, optionally offering to open the panel */
@@ -517,6 +522,8 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
     httpStatus: number | undefined,
     errorCode: string | undefined,
     message: string,
+    /** The prompt that failed, offered as Try again for a plain failure */
+    retryPrompt?: string,
   ) => {
     const action = classifyGenerateError(httpStatus, errorCode);
     switch (action) {
@@ -539,8 +546,12 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
         break;
       default:
         // Plan and usage-limit refusals carry the gateway's own message, plus
-        // an Upgrade link where it helps
-        setNotice({ message, action });
+        // an Upgrade link where it helps; a plain failure can be tried again
+        setNotice({
+          message,
+          action,
+          ...(action === "generic" && retryPrompt ? { retryPrompt } : {}),
+        });
     }
   };
 
@@ -716,7 +727,7 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
       ? null
       : creditsSpent(balanceBefore, await refreshBalance());
     setSpent(failedSpend ? formatSpentNote(failedSpend) : null);
-    showFailure(result.httpStatus, result.errorCode, result.message);
+    showFailure(result.httpStatus, result.errorCode, result.message, trimmed);
     setPhase(null);
     setBusy(false);
   };
@@ -786,6 +797,20 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
       if (queued === "refused") return;
     }
     await runGeneration(studio, trimmed);
+  };
+
+  // Try a failed generation again with the same prompt, the same way it first
+  // ran (managed in the background, BYOK in the foreground)
+  const onRetryGeneration = async (text: string) => {
+    const studio = handle.current;
+    if (!studio || busy || !canGenerate) return;
+    setNotice(null);
+    setSpent(null);
+    if (!hasByok) {
+      const queued = await enqueue(text);
+      if (queued !== "unsupported") return;
+    }
+    await runGeneration(studio, text);
   };
 
   // The chat that changes the open part in place: its conversation, whether a
@@ -874,19 +899,29 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
       undoRef.current.set(replyId, { tabId, code: before, params });
       updateReply(replyId, { status: "done", text: CHAT_COPY.done, note });
     } else {
+      // A billing or sign-in refusal: the panel shows why, and the way forward
+      const action = classifyGenerateError(result.httpStatus, result.errorCode);
       updateReply(replyId, {
         status: "failed",
         text: switched ? CHAT_COPY.switchedTabs : result.message,
         note,
+        // a plain failure can be asked again as it was
+        ...(action === "generic" ? { retryText: text } : {}),
       });
-      // A billing or sign-in refusal: the panel shows why, and the way forward
-      const action = classifyGenerateError(result.httpStatus, result.errorCode);
       if (!switched && action !== "generic") {
         showFailure(result.httpStatus, result.errorCode, result.message);
         if (action !== "signIn") setOpen(true);
       }
     }
     setChatBusy(false);
+  };
+
+  // Ask a failed change again; the old reply stops offering it
+  const onChatRetry = (id: string) => {
+    const text = chat.find((m) => m.id === id)?.retryText;
+    if (!text || chatBusy || busy) return;
+    updateReply(id, { retryText: undefined });
+    void onChatSend(text);
   };
 
   // Put the part back as it was before a change, in the tab it was made in
@@ -1044,6 +1079,21 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
         ) : null}
         {notice ? <p role="alert">{notice.message}</p> : null}
         {spent ? <p className="ai-spent">{spent}</p> : null}
+        {notice?.retryPrompt ? (
+          <div className="ai-notice-actions">
+            <button
+              type="button"
+              className="ai-job-btn primary"
+              disabled={busy}
+              onClick={() => {
+                const text = notice.retryPrompt;
+                if (text) void onRetryGeneration(text);
+              }}
+            >
+              {QUEUE_COPY.retry}
+            </button>
+          </div>
+        ) : null}
         {noticeBuy || noticeUpgrade ? (
           <div className="ai-notice-actions">
             {noticeBuy ? (
@@ -1219,6 +1269,7 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
               busy={chatBusy || busy}
               onSend={(text) => void onChatSend(text)}
               onUndo={onChatUndo}
+              onRetry={onChatRetry}
               onClear={onChatClear}
             />,
             chatMount,

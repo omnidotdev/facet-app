@@ -361,4 +361,84 @@ describe("generateAndRun", () => {
       expect(result).toMatchObject({ status: "error", repairs: 1 });
     });
   });
+
+  describe("refunds for code that never runs", () => {
+    /** A generate stub that yields `codes` in order on chain gen-1 */
+    const chained = (
+      codes: string[],
+      failAt?: { call: number; err: Error },
+    ) => {
+      let i = 0;
+      return (_p: string, _opts: GenerateOptions = {}) => {
+        i += 1;
+        if (failAt && i === failAt.call) return Promise.reject(failAt.err);
+        const code = codes[Math.min(i - 1, codes.length - 1)] ?? "";
+        return Promise.resolve({ code, generationId: "gen-1" });
+      };
+    };
+    const reporter = () => {
+      const reports: { generationId?: string; code: string }[] = [];
+      const reportFailed = (generationId: string | undefined, code: string) => {
+        reports.push({ generationId, code });
+        return Promise.resolve(true);
+      };
+      return { reports, reportFailed };
+    };
+
+    test("reports the last code when every repair still fails", async () => {
+      const { reports, reportFailed } = reporter();
+      const runner = fakeRunner([{ ok: false, error: "boom" }]);
+
+      const result = await generateAndRun("a cube", runner, {
+        generate: chained(["bad-1", "bad-2", "bad-3"]),
+        reportFailed,
+      });
+
+      expect(result.status).toBe("error");
+      // the repairs refund the earlier answers; only the last is reported
+      expect(reports).toEqual([{ generationId: "gen-1", code: "bad-3" }]);
+    });
+
+    test("reports nothing when a repair works", async () => {
+      const { reports, reportFailed } = reporter();
+      const runner = fakeRunner([{ ok: false, error: "boom" }, { ok: true }]);
+
+      const result = await generateAndRun("a cube", runner, {
+        generate: chained(["bad", "good"]),
+        reportFailed,
+      });
+
+      expect(result.status).toBe("ok");
+      expect(reports).toHaveLength(0);
+    });
+
+    test("reports the failing code when its repair is refused", async () => {
+      const { reports, reportFailed } = reporter();
+      const runner = fakeRunner([{ ok: false, error: "boom" }]);
+
+      const result = await generateAndRun("a cube", runner, {
+        generate: chained(["bad"], {
+          call: 2,
+          err: new GenerateError("You are out of AI credits.", 402),
+        }),
+        reportFailed,
+      });
+
+      expect(result).toMatchObject({ status: "error", httpStatus: 402 });
+      expect(reports).toEqual([{ generationId: "gen-1", code: "bad" }]);
+    });
+
+    test("never reports a BYOK generation (billed to the caller's own key)", async () => {
+      const { reports, reportFailed } = reporter();
+      const runner = fakeRunner([{ ok: false, error: "boom" }]);
+
+      await generateAndRun("a cube", runner, {
+        generate: chained(["bad"]),
+        reportFailed,
+        byokKey: "sk-own",
+      });
+
+      expect(reports).toHaveLength(0);
+    });
+  });
 });
