@@ -54,26 +54,21 @@ export default defineConfig(({ command }) => ({
         display: "standalone",
         background_color: "#0b1c2e",
         theme_color: "#0b1c2e",
+        // Icons come from the synced catalog brand kit (`bun brand:sync`)
         icons: [
           {
-            src: "/icon-192.png",
+            src: "/brand/icon-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icon-512.png",
+            src: "/brand/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
-          {
-            src: "/icon-512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-          { src: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+          { src: "/brand/mark.svg", type: "image/svg+xml", sizes: "any" },
         ],
       },
       workbox: {
