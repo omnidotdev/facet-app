@@ -1,4 +1,5 @@
 import { registerSW } from "virtual:pwa-register";
+import { AppUpdateNotice } from "@omnidotdev/thornberry/app-update";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -42,5 +43,7 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <RouterProvider router={router} />
+    {/* Pick up a new deploy in a tab left open across it */}
+    <AppUpdateNotice product="Facet" build={import.meta.env.VITE_BUILD_ID} />
   </StrictMode>,
 );

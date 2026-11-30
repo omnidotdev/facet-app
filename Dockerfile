@@ -26,6 +26,9 @@ ENV VITE_AUTH_BASE_URL=$VITE_AUTH_BASE_URL
 ENV VITE_ACCOUNT_URL=$VITE_ACCOUNT_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# The built commit becomes the build id (thornberry appBuildId), so a tab
+# left open across a deploy can tell it is behind
+ARG GIT_SHA=unknown
 RUN bun run build
 
 FROM nginx:1.27-alpine AS runner

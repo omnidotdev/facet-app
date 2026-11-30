@@ -1,3 +1,4 @@
+import { appBuildId } from "@omnidotdev/thornberry/app-update-vite";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
@@ -15,6 +16,8 @@ export default defineConfig(({ command }) => ({
   // IIFE worker bundle cannot code-split dynamic imports)
   worker: { format: "es" },
   plugins: [
+    // Build id an open tab compares with the deployed one (AppUpdateNotice)
+    appBuildId(),
     devtools(),
     // Serve dev over https with a locally-trusted cert, matching other Omni apps.
     command === "serve" && mkcert(),
