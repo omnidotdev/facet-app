@@ -8,6 +8,35 @@ import { defineConfig } from "vite";
 import mkcert from "vite-plugin-mkcert";
 import { VitePWA } from "vite-plugin-pwa";
 
+import type { Plugin } from "vite";
+
+/** Canonical origin, matching the `og:url` and canonical link in index.html */
+const SITE_URL = "https://facet.omni.dev";
+
+/**
+ * Make the share image absolute. index.html points `og:image` and
+ * `twitter:image` at `src/assets/og/og.png`, which Vite fingerprints to
+ * `/assets/og-<hash>.png`, so a changed image gets a new URL and link previews
+ * (which cache by URL for days) refetch it. Previews need an absolute URL,
+ * so this prefixes the canonical origin after Vite has rewritten the path. The
+ * unversioned `public/og.png` copy keeps serving links already shared
+ */
+const absoluteShareImage = (): Plugin => ({
+  name: "facet:absolute-share-image",
+  apply: "build",
+  // after Vite has emitted index.html with its final asset paths
+  enforce: "post",
+  generateBundle(_options, bundle) {
+    const html = bundle["index.html"];
+    if (html?.type !== "asset" || typeof html.source !== "string") return;
+
+    html.source = html.source.replace(
+      /(<meta (?:property="og:image"|name="twitter:image") content=")\//g,
+      `$1${SITE_URL}/`,
+    );
+  },
+});
+
 // Tauri sets this when developing the native app against a device on the LAN.
 const host = process.env.TAURI_DEV_HOST;
 
@@ -18,6 +47,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     // Build id an open tab compares with the deployed one (AppUpdateNotice)
     appBuildId(),
+    absoluteShareImage(),
     devtools(),
     // Serve dev over https with a locally-trusted cert, matching other Omni apps.
     command === "serve" && mkcert(),
