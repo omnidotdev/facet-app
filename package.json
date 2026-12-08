@@ -51,7 +51,7 @@
     "@codemirror/view": "^6.43.13",
     "@lezer/highlight": "^1.2.3",
     "@omnidotdev/providers": "github:omnidotdev/providers#v0.19.0",
-    "@omnidotdev/thornberry": "github:omnidotdev/thornberry#v0.5.1",
+    "@omnidotdev/thornberry": "github:omnidotdev/thornberry#v0.9.1",
     "@tanstack/react-router": "^1.170.38",
     "@tauri-apps/api": "~2.11",
     "@tauri-apps/plugin-deep-link": "~2.4",
