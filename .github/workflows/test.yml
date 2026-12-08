@@ -21,7 +21,7 @@ jobs:
           # 2). An older floating Bun cannot read it, silently ignores it, and then
           # resolves fresh, which is both non-reproducible and prone to failing on
           # transitive version ranges
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       - uses: dtolnay/rust-toolchain@stable
         with:
