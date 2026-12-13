@@ -347,10 +347,14 @@ function parseTransform(value: string): Mat {
   return acc;
 }
 
-/** Read an attribute's value from a tag's attribute text (double or single quoted). */
+/**
+ * Read an attribute's value from a tag's attribute text (double or single
+ * quoted). The name must stand whole, so `d` never matches inside `id`, `x`
+ * inside `rx`, or `width` inside `stroke-width`.
+ */
 function attr(attrs: string, name: string): string | null {
   const m = attrs.match(
-    new RegExp(`${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i"),
+    new RegExp(`(?<![\\w:-])${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i"),
   );
   return m ? (m[2] ?? m[3] ?? "") : null;
 }

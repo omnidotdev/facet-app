@@ -110,4 +110,28 @@ describe("collectSubpaths", () => {
   test("an empty or geometry-less SVG yields no subpaths", () => {
     expect(collectSubpaths(`<svg></svg>`)).toHaveLength(0);
   });
+
+  // An attribute is matched by its whole name, never by a name that merely
+  // ends with it: id="..." is not d="...", rx is not x, stroke-width is not
+  // width. Exported logos routinely carry an id ahead of the path data
+  test("an id attribute before d does not hide the path", () => {
+    const d = "M0 0 L10 0 L10 10 Z";
+    const doc = `<svg><path id="mark" fill="#ff2e67" d="${d}"/></svg>`;
+    expect(collectSubpaths(doc)).toEqual(collectSubpaths(d));
+  });
+
+  test("a rect's rx and ry are not read as its x and y", () => {
+    const b = bounds(
+      `<svg><rect rx="1" ry="1" x="20" y="30" width="10" height="4"/></svg>`,
+    );
+    expect(near(b.minX, 20)).toBe(true);
+    expect(near(b.minY, 30)).toBe(true);
+  });
+
+  test("a stroke-width before width does not size the rect", () => {
+    const b = bounds(
+      `<svg><rect stroke-width="3" x="0" y="0" width="10" height="4"/></svg>`,
+    );
+    expect(near(b.maxX, 10)).toBe(true);
+  });
 });
