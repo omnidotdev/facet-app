@@ -1,5 +1,6 @@
+import { useScrollAnchor } from "@omnidotdev/thornberry/use-scroll-anchor";
 import { ArrowUp, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 /** One line of the chat: a request, or what came of it */
 export interface ChatMessage {
@@ -55,14 +56,10 @@ const PartChat = ({
   const [expanded, setExpanded] = useState(true);
   const threadRef = useRef<HTMLOListElement>(null);
 
-  // Keep the newest line in view as the conversation grows
-  const count = messages.length;
-  const lastStatus = messages.at(-1)?.status;
-  useEffect(() => {
-    if (count === 0 && lastStatus === undefined) return;
-    const thread = threadRef.current;
-    if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [count, lastStatus]);
+  // Keep the newest line in view while the user is at it, also across window
+  // resizes and hiding and showing the conversation, and leave them where they
+  // are while they read earlier lines
+  const { scrollToBottom } = useScrollAnchor(threadRef);
 
   // Only the newest change that landed can be undone, so an undo never skips
   // over a later change the user still sees
@@ -76,6 +73,8 @@ const PartChat = ({
     onSend(trimmed);
     setText("");
     setExpanded(true);
+    // The user's own request always lands in view
+    scrollToBottom();
   };
 
   const showThread = expanded && messages.length > 0;
