@@ -65,6 +65,14 @@ const native: NativeAuthAdapter = {
   },
 };
 
+/**
+ * OIDC `prompt` for sign-in. `select_account` opens the Omni account picker, so
+ * a live Omni session continues with one click instead of the password form,
+ * and another account can still be picked (signing out here only forgets
+ * Facet's token, the Omni session stays)
+ */
+export const SIGN_IN_PROMPT = "select_account";
+
 // The "sign in again" prompt, raised when a session is dropped because it can
 // no longer use managed generation
 const reauth = createReauthNotice();
@@ -95,9 +103,7 @@ const auth = createManagedAiAuth({
   // `organization` carries the personal workspace facet-api bills
   scope: AUTH_SCOPE,
   fetchImpl: scoped.fetchImpl,
-  // Force the Gatekeeper login screen so the user can pick/switch accounts
-  // (Gatekeeper rejects prompt=select_account; "login" is the supported way)
-  prompt: "login",
+  prompt: SIGN_IN_PROMPT,
   native,
 });
 
