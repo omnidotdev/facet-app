@@ -1,5 +1,15 @@
 # @omnidotdev/facet
 
+## 0.9.1
+
+### Patch Changes
+
+- [#156](https://github.com/omnidotdev/facet-app/pull/156) [`5352f75`](https://github.com/omnidotdev/facet-app/commit/5352f7522468084a1ba1ad9a4d2df5663de1b9a3) Thanks [@coopbri](https://github.com/coopbri)! - The part chat keeps its place. Resizing the window or hiding and showing the conversation no longer leaves it short of the newest line, a reply no longer pulls you down while you read earlier lines, and your own request still jumps to the newest
+
+- [#157](https://github.com/omnidotdev/facet-app/pull/157) [`dd16d75`](https://github.com/omnidotdev/facet-app/commit/dd16d753c796692809311efb604b3f7b16406186) Thanks [@coopbri](https://github.com/coopbri)! - Signing in to Omni now lets you pick an account you are already signed in with instead of asking for your password again.
+
+- [#154](https://github.com/omnidotdev/facet-app/pull/154) [`533f9cd`](https://github.com/omnidotdev/facet-app/commit/533f9cd3464f55c0eac50428ec43b2ada407cc3e) Thanks [@coopbri](https://github.com/coopbri)! - `importSvg` now reads a whole SVG file the way it is written. A logo whose path has an `id` came out empty, a rounded rectangle (`rx`/`ry`) landed in the wrong place, and a `stroke-width` could change a rectangle's size; each attribute is now matched by its full name
+
 ## 0.9.0
 
 ### Minor Changes
