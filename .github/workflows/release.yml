@@ -119,6 +119,19 @@ jobs:
           packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
           version: 1
 
+      # The apt cache can restore or install the listed packages without their
+      # transitive -dev files (glib-2.0.pc missing), which fails the -sys build
+      # scripts. Verify the libraries resolve and install directly when they do not
+      - name: Verify Tauri system libraries (Linux)
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          if ! pkg-config --exists glib-2.0 gtk+-3.0 webkit2gtk-4.1; then
+            echo "Cached apt packages are incomplete, installing directly"
+            sudo apt-get update
+            sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          fi
+          pkg-config --modversion glib-2.0 gtk+-3.0 webkit2gtk-4.1
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
