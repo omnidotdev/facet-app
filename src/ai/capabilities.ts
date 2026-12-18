@@ -24,9 +24,9 @@ export interface Capabilities {
   /** The pooled credit balance, present only when the gateway could read it */
   credits?: CreditBalance;
   /**
-   * Whether the user has opted in to sharing their prompts and generated models
-   * as AI training data (default off). Present for a managed user; drives the
-   * account menu's consent toggle
+   * Whether the user's Omni account has "Help improve Omni's AI" on (default
+   * off), the one switch that covers every Omni product. Present for a managed
+   * user; drives the account menu's toggle
    */
   aiTrainingConsent?: boolean;
   /**

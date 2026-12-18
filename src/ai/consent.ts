@@ -1,12 +1,15 @@
 /**
- * Client for the Facet AI gateway's `/consent` route: set whether the signed-in
- * user opts in to sharing their prompts and generated models as AI training
- * data. The switch behind the account menu's consent toggle.
+ * Client for the Facet AI gateway's `/consent` route: set the signed-in user's
+ * "Help improve Omni's AI" switch, whether they share their prompts and AI
+ * results from Omni products to help train Omni's own AI models. The switch is
+ * an Omni account setting that applies to every Omni product (it also lives on
+ * the account hub's privacy settings); the account menu's toggle is a shortcut
+ * to it, and Facet stores nothing itself.
  *
  * Unlike the other AI clients this one is always authenticated and never takes a
- * BYOK key: consent is a per-user setting the gateway records against the
- * signed-in identity, so the managed bearer token is the only credential. A
- * non-success throws, so the caller can revert an optimistic toggle
+ * BYOK key: the switch belongs to the signed-in account, so the managed bearer
+ * token is the only credential. A non-success throws, so the caller can revert
+ * an optimistic toggle
  */
 
 import { createGatewayClient } from "@omnidotdev/providers/ai-client";
@@ -22,9 +25,9 @@ const defaultGetAccessToken = async (): Promise<string | null> => {
 };
 
 /**
- * Set the user's AI-training-data consent. Resolves to the state the gateway
- * persisted (so the UI can reconcile), or throws on any non-success. Turning
- * consent off also erases the user's previously stored samples server-side
+ * Set the account's AI-training switch. Resolves to the state the gateway
+ * recorded (so the UI can reconcile), or throws on any non-success, including
+ * when the setting cannot be saved right now
  */
 export async function setAiTrainingConsent(
   consent: boolean,
