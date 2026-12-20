@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchCapabilities } from "@/ai/capabilities";
 import { setAiTrainingConsent } from "@/ai/consent";
+import { accountPrivacyUrl } from "@/lib/auth/accountPrivacyUrl";
 import {
   dismissReauth,
   isAuthConfigured,
@@ -19,7 +20,7 @@ import type { UserInfo } from "@/lib/auth/userInfo";
 // Synapse keys. Null when unset, so the "Manage account" item is simply omitted
 const ACCOUNT_URL = import.meta.env.VITE_ACCOUNT_URL;
 
-// Omni's privacy policy, where the AI training-data terms the toggle opts into
+// Omni's privacy policy, where the AI training-data terms the switch opts into
 // are described in full
 const PRIVACY_URL = "https://omni.dev/legal/privacy";
 
@@ -41,7 +42,8 @@ const AccountControl = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   // Whether this user can use managed generation (so the AI data-sharing toggle
-  // is relevant) and their current opt-in, loaded from the gateway on sign-in
+  // is relevant) and the current state of their Omni account's AI-training
+  // switch, loaded from the gateway on sign-in
   const [managedGeneration, setManagedGeneration] = useState(false);
   const [consent, setConsent] = useState(false);
   const [savingConsent, setSavingConsent] = useState(false);
@@ -61,7 +63,7 @@ const AccountControl = () => {
       if (active) setUserInfo(info);
     });
     // The data-sharing toggle is shown only to users who can use managed
-    // generation; its initial state is the gateway's record of their opt-in
+    // generation; its initial state is their Omni account's switch
     fetchCapabilities().then((caps) => {
       if (!active) return;
       // The token predates the workspace claim: sign in again rather than
@@ -79,9 +81,14 @@ const AccountControl = () => {
   }, [signedIn]);
 
   const initials = userInfo ? initialsFrom(userInfo) : "";
+  // The account hub page where the same switch lives, omitted when the hub is
+  // not configured
+  const privacySettingsUrl = accountPrivacyUrl(ACCOUNT_URL, {
+    loginHint: userInfo?.sub,
+  });
 
-  // Persist a consent change optimistically, reverting if the gateway rejects
-  // it. Turning it off also erases the user's stored samples server-side
+  // Save a change to the Omni account's switch optimistically, reverting if
+  // the gateway rejects it
   const onToggleConsent = async () => {
     if (savingConsent) return;
     const next = !consent;
@@ -201,19 +208,32 @@ const AccountControl = () => {
                 disabled={savingConsent}
               >
                 <span className="account-consent-label">
-                  Help improve Facet's AI
+                  Help improve Omni's AI
                 </span>
                 <span className="account-consent-switch" aria-hidden>
                   <span className="account-consent-knob" />
                 </span>
               </button>
               <p className="account-consent-desc">
-                Share your prompts and generated models so generation keeps
-                getting better. Off by default; turn it off anytime to stop and
-                delete what you shared.{" "}
+                Share your prompts and AI results from Omni products to help
+                train Omni's own AI models. Off by default; turn it off anytime
+                to stop and delete what you shared. This is your Omni account
+                setting, so it applies to every Omni product.{" "}
                 <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
                   Privacy policy
                 </a>
+                {privacySettingsUrl ? (
+                  <>
+                    {" · "}
+                    <a
+                      href={privacySettingsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Manage in account settings
+                    </a>
+                  </>
+                ) : null}
               </p>
             </div>
           ) : null}
