@@ -2,7 +2,7 @@ import { CommandPalette as CommandPaletteShell } from "@omnidotdev/thornberry/co
 import {
   GLOBAL_HOTKEYS,
   hotkeyLabel,
-  useHotkeys,
+  useHotkey,
 } from "@omnidotdev/thornberry/use-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { Axis3d, Box, Focus, HomeIcon, MoonStar, Rotate3d } from "lucide-react";
@@ -147,7 +147,7 @@ export const buildCommands = ({
  * on every route. Exposes Facet's navigation and the theme toggle. Built on the
  * shared Thornberry palette so every Omni app shares the same behavior; this
  * wrapper only supplies Facet's own actions. The shell owns the open state and
- * the mod+k hotkey, so no local open state is needed here.
+ * the Mod+K hotkey, so no local open state is needed here.
  */
 const CommandPalette = () => {
   const navigate = useNavigate();
@@ -158,10 +158,11 @@ const CommandPalette = () => {
     getViewControl,
   );
 
-  // App-wide theme shortcut. react-hotkeys-hook ignores form fields by default,
-  // so this never fires while typing in the palette input or any other field.
-  // This is now the single owner of `t` fleet-wide (Studio delegates to it)
-  useHotkeys(GLOBAL_HOTKEYS.toggleTheme, toggleTheme);
+  // App-wide theme shortcut. A single key never fires while a form field or
+  // the code editor has focus, so typing in the palette input or any other
+  // field is unaffected. This is the single owner of `T` fleet-wide (Studio
+  // delegates to it)
+  useHotkey(GLOBAL_HOTKEYS.toggleTheme, toggleTheme);
 
   const commands = buildCommands({
     navigate: (to) => navigate({ to }),
