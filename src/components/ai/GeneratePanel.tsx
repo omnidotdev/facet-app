@@ -1,4 +1,5 @@
 import { AiDescribePanel } from "@omnidotdev/thornberry/ai-describe-panel";
+import { ConfirmDialog } from "@omnidotdev/thornberry/confirm-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -55,7 +56,6 @@ import {
 import { generateAndRun } from "@/ai/repair";
 import GenerationQueue from "@/components/ai/GenerationQueue";
 import PartChat from "@/components/ai/PartChat";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { isAuthConfigured, requireReauth } from "@/lib/auth/session";
 import { useAuthSession } from "@/lib/auth/useAuthSession";
 import useHubLoginHint from "@/lib/auth/useHubLoginHint";
@@ -1285,7 +1285,6 @@ const GeneratePanelInner = ({ handle, chatMount }: GeneratePanelProps) => {
         description={confirmCopy?.description}
         confirmLabel={confirmCopy?.confirmLabel}
         cancelLabel={QUEUE_COPY.keep}
-        destructive
         onConfirm={discardConfirmed}
       />
 
