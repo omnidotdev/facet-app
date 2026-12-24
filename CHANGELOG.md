@@ -1,5 +1,17 @@
 # @omnidotdev/facet
 
+## 0.10.0
+
+### Minor Changes
+
+- [#159](https://github.com/omnidotdev/facet-app/pull/159) [`aee6b8e`](https://github.com/omnidotdev/facet-app/commit/aee6b8e02ff08b214ae050cf48ebac8b53206506) Thanks [@coopbri](https://github.com/coopbri)! - The account menu's "Help improve Facet's AI" toggle is now "Help improve Omni's AI", one switch for every Omni product, kept in your Omni account settings.
+
+### Patch Changes
+
+- [#141](https://github.com/omnidotdev/facet-app/pull/141) [`8679efe`](https://github.com/omnidotdev/facet-app/commit/8679efe33d2d2cb841df5d9cf77965646fa66a5e) Thanks [@coopbri](https://github.com/coopbri)! - The close-model and discard-part confirmations now use the shared Omni dialog, so they match the rest of Omni. Press `?` anywhere, or pick "Keyboard shortcuts" in the command palette, to see every keyboard shortcut, including the Studio and viewport keys.
+
+- [#164](https://github.com/omnidotdev/facet-app/pull/164) [`2233913`](https://github.com/omnidotdev/facet-app/commit/2233913701ccbbfb44d023283c055ff1c5814b6e) Thanks [@coopbri](https://github.com/coopbri)! - Unknown pages now return a 404 status instead of 200, while still showing the not-found page.
+
 ## 0.9.1
 
 ### Patch Changes
