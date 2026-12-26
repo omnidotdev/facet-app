@@ -31,7 +31,7 @@ COPY . .
 ARG GIT_SHA=unknown
 RUN bun run build
 
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runner
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 8080
